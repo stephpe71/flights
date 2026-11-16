@@ -1,15 +1,17 @@
-#!/usr/bin/bash
+#!/usr/bin/zsh
 # -------------------------------------------------------------------------------------
-# Prep a data file for gnuplot from opensky all states data
+# Prep. a data file for gnuplot from opensky all states data
+#
+# Maybe put an option to automatically:
+# 1) write to the .dat file
+# 2) launch gnuplot with appropriate script ?
 # -------------------------------------------------------------------------------------
 # Config section
-# -------------------------------------------------------------------------------------
 
 # Where json outputs of nproc.get keys are supposed to be kept...
-#DATA_DIR=/var/tmp/data/opensky/periodic
 DATA_DIR=/data/opensky/periodic
 
-VERSION="0.4 (11-11-2026)"
+VERSION="0.5 (16-11-2026)"
 
 # FIXME: handle country names containing ' ' 
 COUNTRY_NAMES="France Germany Australia China"
@@ -35,6 +37,8 @@ function usage {
 	$PROGNAME: usage:
 
 	$PROGNAME
+
+	$PROGNAME [-n n_days]
 
         # Prep a data file for gnuplot from opensky all states data
 	# use with | tee filename 
@@ -65,8 +69,11 @@ function write_header_line {
     
 # -------------------------------------------------------------------------------------
 # Main section
-[[ $1 = "-h" ]] && usage && exit 0
+NDAYS=10
 
+# Options management
+[[ $1 = "-h" ]] && usage && exit 0
+[[ $1 = "-n" ]] && NDAYS="$2"
 
 cd $DATA_DIR || exit 1
 
@@ -74,13 +81,28 @@ echo "# Generating gnuplot data from data files found under $DATA_DIR ..." 1>&2
 
 write_header_line
 
-ls -1tr | while read fn
+# ------------------------------------------------------------------------------
+# # Doesn't work
+# #echo "cmd=/usr/bin/date --date=\"now -$NDAYS days\" '+%b %_d'"
+# date_arg="now -$NDAYS days"
+# REF_DATE="$(/usr/bin/date -d \"$date_arg\" '+%b %_d')"
+# #REF_DATE="Nov 13"
+# REF_DATE="${REF_DATE}"
+# exit
+# # The following line for no date treatment
+# #ls -1tr | while read fn
+
+# # Works OK
+# ls -ltr | fgrep "$REF_DATE" | awk '{print $9}' | while read fn
+# ------------------------------------------------------------------------------
+# Temporary solution: this are not calendar days
+
+find . -type f -mtime -$NDAYS | sort -n | while read fn
 do
     tn=$(basename $fn .json)
     ts=${tn##*_}
     
     echo -e "$ts \c"
-
     cat $fn | jq -cM '.states | .[]' > $tmpfile
 
     # on fait une boucle sur les noms
