@@ -1,4 +1,5 @@
-#!/usr/bin/bash
+#!/usr/bin/env zsh
+# zsh for *(.) pattern
 # -------------------------------------------------------------------------------------
 # Convert data files to jsonl format 
 #
@@ -8,6 +9,9 @@
 #
 # BEWARE
 # grep -c seems faster than fgrep !!
+# TODO
+# - keep timestamps?
+# 
 # -------------------------------------------------------------------------------------
 # Config section
 
@@ -16,13 +20,14 @@
 DATA_DIR=/data/opensky/periodic
 DEST_DIR=/data/opensky/periodic/jsonl
 
-VERSION="0.1 (23-11-2026)"
-
+VERSION="0.2 (26-11-2026)"
+ 
 PROGNAME=$(basename $0)
 
 # -------------------------------------------------------------------------------------
 # Functions section
 function usage {
+
     cat <<EOF
 
 	$PROGNAME: usage:
@@ -42,7 +47,6 @@ EOF
 function cleanup {
     rm -f $tmpfile
 }
-
     
 # -------------------------------------------------------------------------------------
 # Main section
@@ -56,11 +60,11 @@ function cleanup {
 cd $DATA_DIR
 
 echo "# Converting data files to jsonl format ..." 1>&2
- 
+
 # ------------------------------------------------------------------------------
 # Temporary solution: this are not calendar days
 count=0
-ls -1tr | while read fn
+ls -1tr *(.) | while read fn
 do
     tn=$(basename $fn .json)
     dest_fn=${tn}.jsonl
@@ -69,10 +73,11 @@ do
     if [[ ! -r $dest_pn ]]; then
 	cat $fn | jq -cM '.states | .[]' | tr -d '\[\]'> $dest_pn
 	echo -e ".\c"
-	((count+=1))
+	((count=count+1))
     fi
 done
 
+echo
 echo -e " done ($count files converted)"
 echo
 
