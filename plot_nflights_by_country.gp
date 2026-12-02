@@ -1,9 +1,16 @@
 # ==============================================================================
-# Used to work, doesn't anymore
+# Gnuplot 'script' uqsed to
+# USe this way :
+#
+# Author: S. Perrot
+# Date:	  Autumn 2026
+#
+# Beware: without autotitle, labels have to be kept in sync with
+# prep_data_file.sh script
 # ==============================================================================
-set term qt	size 1400,900
+set term qt	size 1600,1000
 
-set title	"Number of flights by countries"
+set title	"Number of flights by country"
 
 set xdata	time
 set timefmt	"%s"
@@ -12,21 +19,15 @@ set timefmt	"%s"
 #set xtics format "%b %d\n%H:%M"
 set xtics format "%a %b %d\n%H:%M\n(%s)"
 
-#set key autotitle columnheader
+# Enables to take column labels from first line (1)
+set key autotitle columnheader
 
-# TO TEST
-# load https://github.com/Gnuplotting/gnuplot-palettes
-# Maybe doesn't quite work with v5.4 ??
-#set loadpath '/home/sperrot/work/stet/supervision/zabbix/agent/topn'
-#load 'viridis.pal'
+filename="nflights_by_country_6days.dat"
+#filename="nflights_by_country.dat"
 
-#filename="pmem.dat"
-filename="nflights_by_country3.dat"
+plot filename using ($1 + 3600):($2) with points pt 7, \
+     filename using ($1 + 3600):($3) with points, \
+     filename using ($1 + 3600):($4) with points, \
+     filename using ($1 + 3600):($5) with points
 
-# Donc en colonne 1 le ts
-#
-plot \
-     filename using ($1 + 3600):($2) title "France"    with points, \
-     filename using ($1 + 3600):($3) title "Germany"   with points, \
-     filename using ($1 + 3600):($4) title "Australia" with points
 
