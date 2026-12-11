@@ -2,10 +2,11 @@
 # ------------------------------------------------------------------------------
 # Algo :
 
-# Pour un callsign
+# Pour un callsign donné
+
 # on fait un grep -l sur states*txt, on garde le ts, on mets en /tmp/liste
 
-# Ensuite sois /data/opensky/periodic/workdir/jsonl/callsigns/AFR
+# Ensuite sous /data/opensky/periodic/workdir/jsonl/callsigns/AFR
 # for cs in $(cat /tmp/liste ); do \grep AFR002 states_all_${cs}.jsonl; done
 
 # le vario semble etre le champ $12
@@ -20,7 +21,7 @@ cyandot=%F{cyan}$'\u25c9'%f
 magentadot=%F{magenta}$'\u25c9'%f
 yellowdot=%F{yellow}$'\u25c9'%f
 
-VERSION="0.1 (03-12-2026)"
+VERSION="0.2 (11-12-2026)"
 
 PROGNAME=$(basename $0)
 
@@ -41,20 +42,6 @@ function usage {
 EOF
 }
 
-
-# ------------------------------------------------------------------------------
-# Main
-[[ $1 = "-h" ]] && usage && exit 0
-
-CALLSIGN="$1"
-
-cd /data/opensky/periodic/workdir/jsonl/callsigns/AFR
-
-ls -1tr states*txt | xargs \grep -l $CALLSIGN | cut -d_ -f3 > /tmp/liste
-
-cd /data/opensky/periodic/workdir/jsonl
-TMPFILE=/tmp/analcs$$
-
 function tabular_output {
     local callsign="$1"
     
@@ -64,20 +51,59 @@ function tabular_output {
     done
 }
 
+# --------------------------------------------------------------------------------
+# baro_altitude est $8
+# vertical_rate est $12
 #["3965b1","AFR002  ","France",1795357437,1795357438,-68.1638,43.0682,11582.4,false,209.01,239.21,0,null,11971.02,"0746",false,0]
-#
-# Idée :
-# - si on est en montée => vert
-# - si on est en pallier => bleu ? ou bban
+
+# Extrait de la doc ds le fichier callsign_presence_by_file 
+# Pour un callsign
+# on fait un grep -l sur states*txt, on garde le ts, on mets en /tmp/liste
+
+# Ensuite sois /data/opensky/periodic/workdir/jsonl/
+# for cs in $(cat /tmp/liste ); do \grep AFR002 states_all_${cs}.jsonl; done
+
+# for cs in $(cat all_cs_AFR.txt); do
+# printf "%-7s " $cs ;
+# for fn in states*; do
+#   if grep -q "$cs" $fn; then echo -e ".\c"; else echo -e " \c"; fi;
+#   done; echo;
+#done | tee <this_file.txt>
+# --------------------------------------------------------------------------------
+
 function colored_dotbased_output {
     local callsign="$1"
 
     # Ca c'est la sortie de base
     for ts in $(cat /tmp/liste ); do
-	\grep $CALLSIGN states_all_${ts}.jsonl > $TMPFILE
+	\grep $callsign states_all_${ts}.jsonl 
+    done | awk -F',' '{print $12}' | while read vario
+    do
+	#echo $vario
+     	#dot=$magentadot
+
+     	# zsh is important her
+     	if   [[ $vario -gt 0.0 ]]; then dot=$reddot ;
+        elif [[ $vario -eq 0.0 ]]; then dot=$greendot ;
+        elif [[ $vario -lt 0.0 ]]; then dot=$bluedot ;
+     	else dot=$magentadot ; fi
+	
+     	print -n -P $dot
     done
+    echo
 }
 
-tabular_output $CALLSIGN
+# ------------------------------------------------------------------------------
+# Main
+[[ $1 = "-h" ]] && usage && exit 0
 
+CALLSIGN="$1"
+cd /data/opensky/periodic/workdir/jsonl/callsigns/AFR
 
+ls -1tr states*txt | xargs \grep -l $CALLSIGN | cut -d_ -f3 > /tmp/liste
+
+cd /data/opensky/periodic/workdir/jsonl
+TMPFILE=/tmp/analcs$$
+
+#tabular_output $CALLSIGN
+colored_dotbased_output $CALLSIGN
