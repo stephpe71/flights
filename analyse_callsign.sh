@@ -1,27 +1,30 @@
 #!/usr/bin/zsh
 # ------------------------------------------------------------------------------
-# Algo :
-
-# Pour un callsign donné
-
-# on fait un grep -l sur states*txt, on garde le ts, on mets en /tmp/liste
-
-# Ensuite sous /data/opensky/periodic/workdir/jsonl/callsigns/AFR
-# for cs in $(cat /tmp/liste ); do \grep AFR002 states_all_${cs}.jsonl; done
-
-# le vario semble etre le champ $12
+# Script for extracting data for a specific callsign (ex: AFR002)
+# And optionally outputing a colored profile of the corresponding flight
+#
+# Author:		Stephane Perrot
+# Creation date:	November 2026
+#
 # ------------------------------------------------------------------------------
 # NOTE: SPECIFIC zsh !
 autoload -U compinit && compinit
 
+# Let's see if we can get a palette of 256 colors
 greendot=%F{green}$'\u25c9'%f
 reddot=%F{red}$'\u25c9'%f
 bluedot=%F{blue}$'\u25c9'%f
+
 cyandot=%F{cyan}$'\u25c9'%f
 magentadot=%F{magenta}$'\u25c9'%f
 yellowdot=%F{yellow}$'\u25c9'%f
 
-VERSION="0.2 (11-12-2026)"
+whitedot=%F{white}$'\u25c9'%f
+
+VERSION="0.4 (12-12-2026 evening)"
+
+DATA_DIR=/data/opensky/periodic
+WORKDIR=${DATA_DIR}/workdir/jsonl/callsigns/AFR/
 
 PROGNAME=$(basename $0)
 
@@ -71,7 +74,7 @@ function tabular_output {
 #done | tee <this_file.txt>
 # --------------------------------------------------------------------------------
 
-function colored_dotbased_output {
+function vario_colored_dotbased_output {
     local callsign="$1"
 
     # Ca c'est la sortie de base
@@ -79,10 +82,7 @@ function colored_dotbased_output {
 	\grep $callsign states_all_${ts}.jsonl 
     done | awk -F',' '{print $12}' | while read vario
     do
-	#echo $vario
-     	#dot=$magentadot
-
-     	# zsh is important her
+     	# zsh is important hier
      	if   [[ $vario -gt 0.0 ]]; then dot=$reddot ;
         elif [[ $vario -eq 0.0 ]]; then dot=$greendot ;
         elif [[ $vario -lt 0.0 ]]; then dot=$bluedot ;
@@ -93,17 +93,69 @@ function colored_dotbased_output {
     echo
 }
 
+function altitude_colored_dotbased_output {
+    local callsign="$1"
+
+    # Ca c'est la sortie de base
+    for ts in $(cat /tmp/liste ); do
+	\grep $callsign states_all_${ts}.jsonl
+    done | awk -F',' '{print $8}' | while read altitude
+    do
+	#echo $altitude
+
+     	# zsh is important hier for floating point
+     	if   [[ $altitude -lt 2000.0  ]]; then dot=$yellowdot ;
+        elif [[ $altitude -lt 5000.0  ]]; then dot=$greendot ;
+        elif [[ $altitude -lt 11000.0 ]]; then dot=$cyandot ;
+        elif [[ $altitude -lt 12000.0 ]]; then dot=$bluedot ;
+        elif [[ $altitude -lt 15000.0 ]]; then dot=$reddot ;
+        elif [[ $altitude -lt 20000.0 ]]; then dot=$magentadot ;
+
+     	else dot=$whitedot ; fi
+	
+     	print -n -P $dot
+    done
+    echo
+}
+
+# let's convert altitude 0-20000 -> 16 256
+# de 123 (plus bas, plus bright) à 88 semble bien
+function altitude_colored_dotbased_output_256 {
+    local callsign="$1"
+
+    # Ca c'est la sortie de base
+    for ts in $(cat /tmp/liste ); do
+	\grep $callsign states_all_${ts}.jsonl
+    done | awk -F',' '{print $8}' | while read altitude
+    do
+	#echo $altitude
+	alt=${altitude%.*}
+        ((index=123-(alt/360)))
+	#echo $index
+	
+	dot=%F{$index}$'\u25c9'%f
+     	print -n -P $dot
+    done
+    echo
+}
+
+
 # ------------------------------------------------------------------------------
 # Main
 [[ $1 = "-h" ]] && usage && exit 0
 
-CALLSIGN="$1"
-cd /data/opensky/periodic/workdir/jsonl/callsigns/AFR
+[[ ! -d ${DATA_DIR} ]] && exit 2
+[[ ! -d ${WORKDIR} ]]  && exit 3
 
+CALLSIGN="$1"
+
+cd $WORKDIR
 ls -1tr states*txt | xargs \grep -l $CALLSIGN | cut -d_ -f3 > /tmp/liste
 
-cd /data/opensky/periodic/workdir/jsonl
+cd ${DATA_DIR}/workdir/jsonl
 TMPFILE=/tmp/analcs$$
 
 #tabular_output $CALLSIGN
-colored_dotbased_output $CALLSIGN
+#vario_colored_dotbased_output $CALLSIGN
+
+altitude_colored_dotbased_output_256 $CALLSIGN
