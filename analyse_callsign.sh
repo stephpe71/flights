@@ -21,7 +21,7 @@ yellowdot=%F{yellow}$'\u25c9'%f
 
 whitedot=%F{white}$'\u25c9'%f
 
-VERSION="0.4 (12-12-2026 evening)"
+VERSION="0.5 (13-12-2026 evening)"
 
 DATA_DIR=/data/opensky/periodic
 WORKDIR=${DATA_DIR}/workdir/jsonl/callsigns/AFR/
@@ -120,6 +120,16 @@ function altitude_colored_dotbased_output {
 
 # let's convert altitude 0-20000 -> 16 256
 # de 123 (plus bas, plus bright) à 88 semble bien
+
+# Actually interesting sequences would be 94 to 99 yellow/blueish
+# or 88 to 93 red/blueish
+# or 130 to 135 
+# for alt from 0 to 13000 : divide by 2100
+#for alt in $(seq 0 100 15000); do ((index=88+(alt/1000))) ; print -P %F{$index} TEST $index %f; done
+
+# to display the max num of sequences 
+#% for i in $(seq 16 255); do print -P %F{$i} TEST $i%f; done
+
 function altitude_colored_dotbased_output_256 {
     local callsign="$1"
 
@@ -128,10 +138,10 @@ function altitude_colored_dotbased_output_256 {
 	\grep $callsign states_all_${ts}.jsonl
     done | awk -F',' '{print $8}' | while read altitude
     do
-	#echo $altitude
 	alt=${altitude%.*}
-        ((index=123-(alt/360)))
-	#echo $index
+        ((index=130+(alt/2100)))
+	# greyscale
+        #((index=232+(alt/600)))
 	
 	dot=%F{$index}$'\u25c9'%f
      	print -n -P $dot
