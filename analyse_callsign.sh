@@ -21,9 +21,9 @@ yellowdot=%F{yellow}$'\u25c9'%f
 
 whitedot=%F{white}$'\u25c9'%f
 
-VERSION="0.5 (13-12-2026 evening)"
+VERSION="0.6 (18-12-2026)"
 
-DATA_DIR=/data/opensky/periodic
+DATA_DIR=/data/oxpensky/periodic
 WORKDIR=${DATA_DIR}/workdir/jsonl/callsigns/AFR/
 
 PROGNAME=$(basename $0)
@@ -142,6 +142,25 @@ function altitude_colored_dotbased_output_256 {
         ((index=130+(alt/2100)))
 	# greyscale
         #((index=232+(alt/600)))
+	
+	dot=%F{$index}$'\u25c9'%f
+     	print -n -P $dot
+    done
+    echo
+}
+
+# Display F M 
+function fl_colored_dotbased_output_16 {
+    local callsign="$1"
+
+    # Ca c'est la sortie de base
+    for ts in $(cat /tmp/liste ); do
+	\grep $callsign states_all_${ts}.jsonl
+    done | awk -F',' '{print $8}' | while read altitude
+    do
+	alt=${altitude%.*}
+	if [[ $alt -gt 900 && $alt -lt 13000 ]]; then
+        ((fl=))
 	
 	dot=%F{$index}$'\u25c9'%f
      	print -n -P $dot
