@@ -21,7 +21,7 @@ yellowdot=%F{yellow}$'\u25c9'%f
 
 whitedot=%F{white}$'\u25c9'%f
 
-VERSION="0.6 (18-12-2026)"
+VERSION="0.7alpha (28-12-2026)"
 
 DATA_DIR=/data/oxpensky/periodic
 WORKDIR=${DATA_DIR}/workdir/jsonl/callsigns/AFR/
@@ -149,7 +149,28 @@ function altitude_colored_dotbased_output_256 {
     echo
 }
 
-# Display F M 
+# L'idée est de hopper les FL intéressants
+# et de mapper sur les bons indices, par 2
+
+# 9 1, 10 2
+#  Works
+# for i in $(seq 1 15); do ((i2=i-8)); print -P %B%F{$i}TEST $i %f%b; print -P %B%F{$i2}TEST $i2 %f%b; done
+
+#basé sur nflights_per_altitude_22-11.png
+# Je suggère de traiter entre 9000 et 13000 on a 12 FL
+
+# 
+# On a le mapping 13106 => 420
+#                 12496 => 400
+#		  9448 => 300
+
+# Je propose de coder de 270 a 400 c afait 14
+# sor de 8343 a 12496
+
+#icao24,callsign,country,time_position,last_contact,longitude,latitude,baro_altitude,on_ground,velocity,true_track,vertical_rate
+		  
+# La formule est 'FL' + str(10*int(baro_altitude/305)
+#
 function fl_colored_dotbased_output_16 {
     local callsign="$1"
 
@@ -159,12 +180,18 @@ function fl_colored_dotbased_output_16 {
     done | awk -F',' '{print $8}' | while read altitude
     do
 	alt=${altitude%.*}
-	if [[ $alt -gt 900 && $alt -lt 13000 ]]; then
-        ((fl=))
-	
-	dot=%F{$index}$'\u25c9'%f
-     	print -n -P $dot
-    done
+
+	# Works
+	#for fl in $(seq 270 10 400); do echo $fl; echo $(( ((fl-270) /9 ) + 1)); done
+	# entre FL270 et FL400
+	if [[ $alt -gt 8300 && $alt -le 12500 ]]; then
+            ((fl=10*alt/305))
+	    echo "alt=$alt fl=$fl"
+	    color_index=$(( ((fl-270) /9 ) + 1))
+	    dot=%F{$color_index}$'\u25c9'%f
+     	    print -n -P $dot
+        fi	
+
     echo
 }
 
@@ -173,7 +200,7 @@ function fl_colored_dotbased_output_16 {
 # Main
 [[ $1 = "-h" ]] && usage && exit 0
 
-[[ ! -d ${DATA_DIR} ]] && exit 2
+[[ ! -d ${DATA_DIR} ]] && exit 2# 
 [[ ! -d ${WORKDIR} ]]  && exit 3
 
 CALLSIGN="$1"
