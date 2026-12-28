@@ -21,9 +21,9 @@ yellowdot=%F{yellow}$'\u25c9'%f
 
 whitedot=%F{white}$'\u25c9'%f
 
-VERSION="0.7alpha (28-12-2026)"
+VERSION="0.7beta (28-12-2026 afternoon)"
 
-DATA_DIR=/data/oxpensky/periodic
+DATA_DIR=/data/opensky/periodic
 WORKDIR=${DATA_DIR}/workdir/jsonl/callsigns/AFR/
 
 PROGNAME=$(basename $0)
@@ -170,7 +170,7 @@ function altitude_colored_dotbased_output_256 {
 #icao24,callsign,country,time_position,last_contact,longitude,latitude,baro_altitude,on_ground,velocity,true_track,vertical_rate
 		  
 # La formule est 'FL' + str(10*int(baro_altitude/305)
-#
+# TODO: implement an alternance of color indexes (9 -> 1 -> 10 -> 2 -> 11)
 function fl_colored_dotbased_output_16 {
     local callsign="$1"
 
@@ -185,14 +185,26 @@ function fl_colored_dotbased_output_16 {
 	#for fl in $(seq 270 10 400); do echo $fl; echo $(( ((fl-270) /9 ) + 1)); done
 	# entre FL270 et FL400
 	if [[ $alt -gt 8300 && $alt -le 12500 ]]; then
-            ((fl=10*alt/305))
-	    echo "alt=$alt fl=$fl"
-	    color_index=$(( ((fl-270) /9 ) + 1))
-	    dot=%F{$color_index}$'\u25c9'%f
+            ((fl=(10*alt)/305+1))
+	    #echo "alt=$alt fl=$fl"
+	    color_index=$(( ((fl-270) / 9 ) + 1 ))
+	    #echo "fl=$fl color_index=$color_index"
+	    dot=%F{${color_index}}$'\u25c9'%f
      	    print -n -P $dot
-        fi	
+        fi
+    done
 
     echo
+}
+
+function display_fl_color_coding_legend {
+
+    for fl in $(seq 270 10 400)
+    do
+	color_index=$(( ((fl-270) / 9 ) + 1 ))
+	dot=%F{${color_index}}$'\u25c9'%f
+     	print -n -P "$dot FL$fl "
+    done
 }
 
 
@@ -209,9 +221,15 @@ cd $WORKDIR
 ls -1tr states*txt | xargs \grep -l $CALLSIGN | cut -d_ -f3 > /tmp/liste
 
 cd ${DATA_DIR}/workdir/jsonl
-TMPFILE=/tmp/analcs$$
+#TMPFILE=/tmp/analcs$$
 
 #tabular_output $CALLSIGN
 #vario_colored_dotbased_output $CALLSIGN
 
-altitude_colored_dotbased_output_256 $CALLSIGN
+#altitude_colored_dotbased_output_256 $CALLSIGN
+fl_colored_dotbased_output_16 $CALLSIGN
+
+echo
+echo "With the folowing color coding: "
+display_fl_color_coding_legend
+echo
