@@ -21,9 +21,9 @@ yellowdot=%F{yellow}$'\u25c9'%f
 
 whitedot=%F{white}$'\u25c9'%f
 
-VERSION="0.7beta (28-12-2026 afternoon)"
+VERSION="0.7gamma (30-12-2026)"
 
-DATA_DIR=/data/opensky/periodic
+DATA_DIR=/data/oxpensky/periodic
 WORKDIR=${DATA_DIR}/workdir/jsonl/callsigns/AFR/
 
 PROGNAME=$(basename $0)
@@ -149,28 +149,10 @@ function altitude_colored_dotbased_output_256 {
     echo
 }
 
-# L'idée est de hopper les FL intéressants
-# et de mapper sur les bons indices, par 2
-
-# 9 1, 10 2
-#  Works
-# for i in $(seq 1 15); do ((i2=i-8)); print -P %B%F{$i}TEST $i %f%b; print -P %B%F{$i2}TEST $i2 %f%b; done
-
-#basé sur nflights_per_altitude_22-11.png
-# Je suggère de traiter entre 9000 et 13000 on a 12 FL
-
-# 
-# On a le mapping 13106 => 420
-#                 12496 => 400
-#		  9448 => 300
-
-# Je propose de coder de 270 a 400 c afait 14
-# sor de 8343 a 12496
-
 #icao24,callsign,country,time_position,last_contact,longitude,latitude,baro_altitude,on_ground,velocity,true_track,vertical_rate
 		  
-# La formule est 'FL' + str(10*int(baro_altitude/305)
-# TODO: implement an alternance of color indexes (9 -> 1 -> 10 -> 2 -> 11)
+# La formule python est 'FL' + str(10*int(baro_altitude/305)
+#
 function fl_colored_dotbased_output_16 {
     local callsign="$1"
 
@@ -185,28 +167,78 @@ function fl_colored_dotbased_output_16 {
 	#for fl in $(seq 270 10 400); do echo $fl; echo $(( ((fl-270) /9 ) + 1)); done
 	# entre FL270 et FL400
 	if [[ $alt -gt 8300 && $alt -le 12500 ]]; then
-            ((fl=(10*alt)/305+1))
+            ((fl=10*alt/305))
 	    #echo "alt=$alt fl=$fl"
-	    color_index=$(( ((fl-270) / 9 ) + 1 ))
-	    #echo "fl=$fl color_index=$color_index"
-	    dot=%F{${color_index}}$'\u25c9'%f
+	    color_index=$(( ((fl-270) /9 ) + 1))
+	    dot=%F{$color_index}$'\u25c9'%f
      	    print -n -P $dot
-        fi
-    done
+        fi	
 
     echo
 }
 
-function display_fl_color_coding_legend {
+# ------------------------------------------------------------------------------
+# With a associative array
 
-    for fl in $(seq 270 10 400)
+# WORKS
+# > for i in $(seq 9 15); do ((i2=i-8)); print -P %B%F{$i}FL$fl $i %f%b; ((fl+=10)); print -P %B%F{$i2}FL$fl $i2 %f%b; ((fl+=10)); done
+# FL270 9 
+# FL280 1 
+# FL290 10 
+# FL300 2 
+# FL310 11 
+# FL320 3 
+# FL330 12 
+# FL340 4 
+# FL350 13 
+# FL360 5 
+# FL370 14 
+# FL380 6 
+# FL390 15 
+# FL400 7 
+
+declare -A color_indexes
+color_indexes=(
+    270 9 
+    280 1 
+    290 10 
+    300 2 
+    310 11 
+    320 3 
+    330 12 
+    340 4 
+    350 13 
+    360 5 
+    370 14 
+    380 6 
+    390 15 
+    400 7 
+)	    
+
+# waa: with assoc array
+function fl_colored_dotbased_output_16_waa {
+    local callsign="$1"
+
+    # Ca c'est la sortie de base
+    for ts in $(cat /tmp/liste ); do
+	\grep $callsign states_all_${ts}.jsonl
+    done | awk -F',' '{print $8}' | while read altitude
     do
-	color_index=$(( ((fl-270) / 9 ) + 1 ))
-	dot=%F{${color_index}}$'\u25c9'%f
-     	print -n -P "$dot FL$fl "
-    done
-}
+	alt=${altitude%.*}
 
+	# Works
+	#for fl in $(seq 270 10 400); do echo $fl; echo $(( ((fl-270) /9 ) + 1)); done
+	# entre FL270 et FL400
+	if [[ $alt -gt 8300 && $alt -le 12500 ]]; then
+            ((fl=((10*alt)/305) + 1))
+	    #echo "alt=$alt fl=$fl"
+	    #color_index=$(( ((fl-270) /9 ) + 1))
+	    color_index=$color_indexes[${fl}]
+	    dot=%F{$color_index}$'\u25c9'%f
+     	    print -n -P $dot
+        fi	
+    echo
+}
 
 # ------------------------------------------------------------------------------
 # Main
@@ -221,15 +253,9 @@ cd $WORKDIR
 ls -1tr states*txt | xargs \grep -l $CALLSIGN | cut -d_ -f3 > /tmp/liste
 
 cd ${DATA_DIR}/workdir/jsonl
-#TMPFILE=/tmp/analcs$$
+TMPFILE=/tmp/analcs$$
 
 #tabular_output $CALLSIGN
 #vario_colored_dotbased_output $CALLSIGN
 
-#altitude_colored_dotbased_output_256 $CALLSIGN
-fl_colored_dotbased_output_16 $CALLSIGN
-
-echo
-echo "With the folowing color coding: "
-display_fl_color_coding_legend
-echo
+altitude_colored_dotbased_output_256 $CALLSIGN
